@@ -1,0 +1,2602 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>배드민턴 대진앱 by Justin</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap');
+
+    :root {
+      --bg-page: #f8fafc;
+      --slate-dark: #0f172a;
+      --slate-mid: #1e293b;
+      --accent-primary: #0f172a;
+      --accent-hover: #1e293b;
+      --accent-blue: #2563eb;
+      --card-border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: #0f172a;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: 48px;
+      position: relative;
+    }
+
+    .clean-header {
+      background: #0f172a;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    .card-surface {
+      background: #ffffff;
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-primary {
+      background: var(--accent-primary);
+      color: #ffffff;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .score-box {
+      width: 56px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.375rem;
+      font-weight: 800;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .score-box.winner {
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      color: #1d4ed8;
+    }
+    .score-box.neutral {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      color: #64748b;
+    }
+    .score-box.pending {
+      background: #f8fafc;
+      border: 1.5px dashed #cbd5e1;
+      color: #94a3b8;
+    }
+
+    .tab-pill {
+      border-radius: 12px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      padding: 10px 6px;
+      text-align: center;
+      transition: all 0.15s ease;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #475569;
+      cursor: pointer;
+    }
+    .tab-pill.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.15);
+    }
+
+    .round-pill {
+      min-width: 46px;
+      height: 42px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.925rem;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #334155;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 0 auto;
+    }
+    .round-pill.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.15);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+      animation: fadeIn 0.15s ease;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 430px;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+      animation: slideUp 0.18s ease;
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
+      z-index: 80;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      animation: fadeIn 0.15s ease;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'badminton_league_justin_v2';
+      const FB_CONFIG_KEY = 'badminton_league_justin_fb_config_v1';
+
+      // 배포 시 모든 사용자가 별도 입력 없이 바로 실시간 공유하려면 아래 객체에 Firebase 설정을 입력하세요.
+      const DEFAULT_FIREBASE_CONFIG = { databaseURL: "https://badmintonjustin1984-default-rtdb.firebaseio.com" };
+      // 예시:
+      // const DEFAULT_FIREBASE_CONFIG = {
+      //   apiKey: "AIzaSy...",
+      //   authDomain: "your-app.firebaseapp.com",
+      //   databaseURL: "https://your-app-default-rtdb.asia-southeast1.firebasedatabase.app",
+      //   projectId: "your-app"
+      // };
+
+      let fbApp = null;
+      let fbDb = null;
+      let fbStatus = 'local'; // 'local' | 'connecting' | 'connected' | 'error'
+      let fbErrorMsg = '';
+      let fbListenerAttached = false;
+      let isApplyingRemote = false;
+
+      function getSavedFirebaseConfig() {
+        if (DEFAULT_FIREBASE_CONFIG && DEFAULT_FIREBASE_CONFIG.databaseURL) {
+          return DEFAULT_FIREBASE_CONFIG;
+        }
+        try {
+          const raw = localStorage.getItem(FB_CONFIG_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.databaseURL) return parsed;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function parseFirebaseConfigInput(rawText) {
+        const text = rawText.trim();
+        if (!text) return null;
+        // Support direct databaseURL string
+        if (text.startsWith('https://') && text.includes('firebaseio.com') || text.startsWith('https://') && text.includes('firebasedatabase.app')) {
+          return { databaseURL: text.replace(/\/+$/, '') };
+        }
+        // Support JSON or JS object snippet pasted from Firebase console
+        let cleaned = text
+          .replace(/^(const|let|var)\s+firebaseConfig\s*=\s*/i, '')
+          .replace(/;\s*$/, '')
+          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+          .replace(/'/g, '"')
+          .replace(/,\s*}/g, '}');
+        const parsed = JSON.parse(cleaned);
+        if (!parsed.databaseURL && parsed.projectId) {
+          parsed.databaseURL = `https://${parsed.projectId}-default-rtdb.firebaseio.com`;
+        }
+        if (!parsed.databaseURL) {
+          throw new Error('databaseURL이 필요합니다.');
+        }
+        return parsed;
+      }
+
+      function syncClubsToFirebase() {
+        if (isApplyingRemote || !fbDb || fbStatus !== 'connected') return;
+        try {
+          const payload = {};
+          state.clubs.forEach(c => {
+            payload[c.id] = c;
+          });
+          fbDb.ref('badminton_justin/clubs').set(payload).catch(() => {});
+        } catch (e) {}
+      }
+
+      function syncClubToFirebase(club) {
+        if (isApplyingRemote || !fbDb || fbStatus !== 'connected' || !club) return;
+        try {
+          fbDb.ref('badminton_justin/clubs/' + club.id).set(club).catch(() => {});
+        } catch (e) {}
+      }
+
+      function initFirebase() {
+        const cfg = getSavedFirebaseConfig();
+        if (!cfg) {
+          fbStatus = 'local';
+          return;
+        }
+        if (typeof firebase === 'undefined' || !firebase.database) {
+          fbStatus = 'error';
+          fbErrorMsg = 'Firebase SDK를 불러오지 못했습니다.';
+          return;
+        }
+        try {
+          fbStatus = 'connecting';
+          if (fbApp) {
+            try { fbApp.delete(); } catch (e) {}
+            fbApp = null;
+            fbDb = null;
+            fbListenerAttached = false;
+          }
+          fbApp = firebase.apps && firebase.apps.length > 0
+            ? firebase.app()
+            : firebase.initializeApp(cfg);
+          fbDb = firebase.database();
+
+          const clubsRef = fbDb.ref('badminton_justin/clubs');
+          if (!fbListenerAttached) {
+            fbListenerAttached = true;
+            clubsRef.on('value', (snap) => {
+              fbStatus = 'connected';
+              fbErrorMsg = '';
+              const val = snap.val();
+              isApplyingRemote = true;
+              if (val && typeof val === 'object') {
+                const remoteList = Object.values(val).map(c => ({
+                  ...c,
+                  players: Array.isArray(c.players) ? c.players : [],
+                  rounds: (Array.isArray(c.rounds) ? c.rounds : []).map(r => ({
+                    ...r,
+                    resting: Array.isArray(r.resting) ? r.resting : [],
+                    matches: (Array.isArray(r.matches) ? r.matches : []).map(m => ({
+                      ...m,
+                      teamA: Array.isArray(m.teamA) ? m.teamA : [],
+                      teamB: Array.isArray(m.teamB) ? m.teamB : [],
+                      scoreA: m.scoreA != null ? Number(m.scoreA) : null,
+                      scoreB: m.scoreB != null ? Number(m.scoreB) : null
+                    }))
+                  })),
+                  records: Array.isArray(c.records) ? c.records : []
+                }));
+                state.clubs = remoteList;
+                if (state.activeClubId && !remoteList.some(c => c.id === state.activeClubId && !c.deleted)) {
+                  const first = remoteList.find(c => !c.deleted);
+                  state.activeClubId = first ? first.id : null;
+                }
+                checkUrlClubDeepLink();
+              } else if (state.clubs.length > 0) {
+                // Push existing local clubs on first connect if DB is empty
+                const initPayload = {};
+                state.clubs.forEach(c => { initPayload[c.id] = c; });
+                clubsRef.set(initPayload).catch(() => {});
+              }
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              isApplyingRemote = false;
+              render();
+            }, (err) => {
+              fbStatus = 'error';
+              fbErrorMsg = err && err.message ? err.message : 'DB 연결 오류';
+              render();
+            });
+          }
+        } catch (e) {
+          fbStatus = 'error';
+          fbErrorMsg = e.message || '설정 오류';
+        }
+      }
+
+      function checkUrlClubDeepLink() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const clubParam = params.get('club');
+          if (clubParam) {
+            const target = state.clubs.find(c => c.id === clubParam && !c.deleted);
+            if (target && state.activeClubId !== target.id) {
+              state.activeClubId = target.id;
+              state.view = 'dashboard';
+            }
+          }
+        } catch (e) {}
+      }
+
+      // --- Web Audio API Sound Effects ---
+      let audioCtx = null;
+      function playSound(type) {
+        if (!state.soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === 'save') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(587.33, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.start(now);
+            osc.stop(now + 0.23);
+          } else if (type === 'click') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(520, now);
+            gain.gain.setValueAtTime(0.06, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+            osc.start(now);
+            osc.stop(now + 0.07);
+          } else if (type === 'shuffle') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(554.37, now + 0.07);
+            osc.frequency.setValueAtTime(659.25, now + 0.14);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            osc.start(now);
+            osc.stop(now + 0.3);
+          }
+        } catch (e) {
+          // Audio blocked or unsupported
+        }
+      }
+
+      // --- Shuttlecock Award Distribution (50%, 35%, 15% style) ---
+      function getAwardWeights(topN) {
+        const presets = {
+          1: [100],
+          2: [65, 35],
+          3: [50, 35, 15],
+          4: [40, 30, 20, 10],
+          5: [35, 25, 20, 12, 8],
+          6: [30, 24, 18, 13, 9, 6]
+        };
+        if (presets[topN]) return presets[topN];
+        const raw = [];
+        for (let i = 0; i < topN; i++) {
+          raw.push(Math.max(1, topN - i));
+        }
+        const sum = raw.reduce((a, b) => a + b, 0);
+        return raw.map(v => Math.round((v / sum) * 100));
+      }
+
+      function computeShuttleDistribution(totalShuttles, topN) {
+        const n = Math.max(1, topN);
+        const weights = getAwardWeights(n);
+        const weightSum = weights.reduce((a, b) => a + b, 0);
+
+        const exacts = weights.map((w, idx) => {
+          const exact = (totalShuttles * w) / weightSum;
+          const floorVal = Math.floor(exact);
+          return {
+            rank: `${idx + 1}위`,
+            pct: Math.round((w / weightSum) * 100),
+            count: floorVal,
+            rem: exact - floorVal,
+            idx
+          };
+        });
+
+        let remaining = totalShuttles - exacts.reduce((s, x) => s + x.count, 0);
+        const byRem = [...exacts].sort((a, b) => (b.rem - a.rem) || (a.idx - b.idx));
+        for (let i = 0; i < remaining; i++) {
+          byRem[i % byRem.length].count += 1;
+        }
+
+        return exacts;
+      }
+
+      // --- All-Partners Doubles Matchmaking Algorithm ---
+      function generateAllPartnersSchedule(activePlayerNames, courtsCount) {
+        const players = [...activePlayerNames];
+        const n = players.length;
+        if (n < 4) return [];
+
+        const maxCourts = Math.min(courtsCount, Math.floor(n / 4));
+        if (maxCourts < 1) return [];
+
+        const partnerCount = {};
+        const playCount = {};
+        const oppCount = {};
+        const lastPlayedRound = {};
+        players.forEach(p => {
+          partnerCount[p] = {};
+          oppCount[p] = {};
+          playCount[p] = 0;
+          lastPlayedRound[p] = -2;
+        });
+
+        const hasRemainingPairs = () => {
+          for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+              if (!partnerCount[players[i]][players[j]]) return true;
+            }
+          }
+          return false;
+        };
+
+        const rounds = [];
+        let roundNum = 1;
+        let safety = 0;
+
+        while (hasRemainingPairs() && safety < 80) {
+          safety++;
+          const usedInRound = new Set();
+          const roundMatches = [];
+
+          for (let c = 1; c <= maxCourts; c++) {
+            const avail = players.filter(p => !usedInRound.has(p));
+            if (avail.length < 4) break;
+
+            // Find 2 pairs (4 players) maximizing new partner pairings and balancing playCount
+            let bestFour = null;
+            let bestScore = -Infinity;
+
+            // Sort available by fewest games played & longest rest to keep candidates fair
+            const sortedAvail = [...avail].sort((a, b) => {
+              if (playCount[a] !== playCount[b]) return playCount[a] - playCount[b];
+              if (lastPlayedRound[a] !== lastPlayedRound[b]) return lastPlayedRound[a] - lastPlayedRound[b];
+              return Math.random() - 0.5;
+            });
+
+            // Evaluate candidate pairs from top available pool
+            const candPool = sortedAvail.slice(0, Math.min(sortedAvail.length, 10));
+            const pairs = [];
+            for (let i = 0; i < candPool.length; i++) {
+              for (let j = i + 1; j < candPool.length; j++) {
+                const a = candPool[i], b = candPool[j];
+                const isNew = !partnerCount[a][b];
+                pairs.push({ a, b, isNew });
+              }
+            }
+            // Prefer new pairs first
+            pairs.sort((x, y) => (y.isNew ? 1 : 0) - (x.isNew ? 1 : 0));
+
+            const limit = Math.min(pairs.length, 30);
+            for (let i = 0; i < limit; i++) {
+              const p1 = pairs[i];
+              for (let j = i + 1; j < limit; j++) {
+                const p2 = pairs[j];
+                if (p1.a === p2.a || p1.a === p2.b || p1.b === p2.a || p1.b === p2.b) continue;
+                const newPairsCount = (p1.isNew ? 1 : 0) + (p2.isNew ? 1 : 0);
+                if (newPairsCount === 0) continue;
+                const four = [p1.a, p1.b, p2.a, p2.b];
+                const totalPlay = four.reduce((acc, x) => acc + playCount[x], 0);
+                const oppPen =
+                  (oppCount[p1.a][p2.a] || 0) + (oppCount[p1.a][p2.b] || 0) +
+                  (oppCount[p1.b][p2.a] || 0) + (oppCount[p1.b][p2.b] || 0);
+                const score = newPairsCount * 100 - totalPlay * 3 - oppPen * 2 + Math.random() * 0.2;
+                if (score > bestScore) {
+                  bestScore = score;
+                  bestFour = [[p1.a, p1.b], [p2.a, p2.b]];
+                }
+              }
+            }
+
+            if (!bestFour) break;
+
+            const [teamA, teamB] = bestFour;
+            [...teamA, ...teamB].forEach(p => {
+              usedInRound.add(p);
+              playCount[p]++;
+              lastPlayedRound[p] = roundNum;
+            });
+            partnerCount[teamA[0]][teamA[1]] = (partnerCount[teamA[0]][teamA[1]] || 0) + 1;
+            partnerCount[teamA[1]][teamA[0]] = (partnerCount[teamA[1]][teamA[0]] || 0) + 1;
+            partnerCount[teamB[0]][teamB[1]] = (partnerCount[teamB[0]][teamB[1]] || 0) + 1;
+            partnerCount[teamB[1]][teamB[0]] = (partnerCount[teamB[1]][teamB[0]] || 0) + 1;
+
+            teamA.forEach(a => {
+              teamB.forEach(b => {
+                oppCount[a][b] = (oppCount[a][b] || 0) + 1;
+                oppCount[b][a] = (oppCount[b][a] || 0) + 1;
+              });
+            });
+
+            roundMatches.push({
+              id: `r${roundNum}_c${c}_${Math.random().toString(36).slice(2, 6)}`,
+              court: c,
+              teamA,
+              teamB,
+              scoreA: null,
+              scoreB: null
+            });
+          }
+
+          if (roundMatches.length === 0) break;
+          const resting = players.filter(p => !usedInRound.has(p));
+          rounds.push({ round: roundNum, matches: roundMatches, resting });
+          roundNum++;
+        }
+
+        return rounds;
+      }
+
+      // --- Fair Doubles Matchmaking Algorithm ---
+      function generateBalancedSchedule(activePlayerNames, courtsCount, gamesPerPlayer) {
+        if (gamesPerPlayer === 'all_partners') {
+          return generateAllPartnersSchedule(activePlayerNames, courtsCount);
+        }
+        const players = [...activePlayerNames];
+        const n = players.length;
+        if (n < 4) return [];
+
+        const totalPlayerSlots = n * Number(gamesPerPlayer);
+        const totalMatches = Math.max(1, Math.floor(totalPlayerSlots / 4));
+        const maxCourts = Math.min(courtsCount, Math.floor(n / 4));
+        if (maxCourts < 1) return [];
+
+        const playCount = {};
+        const partnerCount = {};
+        const oppCount = {};
+        const lastPlayedRound = {};
+
+        players.forEach(p => {
+          playCount[p] = 0;
+          lastPlayedRound[p] = -2;
+          partnerCount[p] = {};
+          oppCount[p] = {};
+        });
+
+        const getPartner = (a, b) => partnerCount[a][b] || 0;
+        const getOpp = (a, b) => oppCount[a][b] || 0;
+
+        const rounds = [];
+        let matchesCreated = 0;
+        let roundNum = 1;
+        let safety = 0;
+
+        while (matchesCreated < totalMatches && safety < 60) {
+          safety++;
+          const remainingMatches = totalMatches - matchesCreated;
+          const matchesThisRound = Math.min(maxCourts, remainingMatches);
+          const neededPlayers = matchesThisRound * 4;
+
+          const sorted = [...players].sort((a, b) => {
+            if (playCount[a] !== playCount[b]) return playCount[a] - playCount[b];
+            if (lastPlayedRound[a] !== lastPlayedRound[b]) return lastPlayedRound[a] - lastPlayedRound[b];
+            return Math.random() - 0.5;
+          });
+
+          const selected = sorted.slice(0, neededPlayers);
+          const resting = players.filter(p => !selected.includes(p));
+
+          const pool = [...selected];
+          const roundMatches = [];
+
+          for (let c = 1; c <= matchesThisRound; c++) {
+            const four = pool.splice(0, 4);
+            const splits = [
+              [[four[0], four[1]], [four[2], four[3]]],
+              [[four[0], four[2]], [four[1], four[3]]],
+              [[four[0], four[3]], [four[1], four[2]]]
+            ];
+
+            let bestSplit = splits[0];
+            let bestPenalty = Infinity;
+
+            for (const sp of splits) {
+              const [tA, tB] = sp;
+              const pPen = (getPartner(tA[0], tA[1]) + getPartner(tB[0], tB[1])) * 10;
+              const oPen =
+                getOpp(tA[0], tB[0]) +
+                getOpp(tA[0], tB[1]) +
+                getOpp(tA[1], tB[0]) +
+                getOpp(tA[1], tB[1]);
+              const totalPen = pPen + oPen + Math.random() * 0.2;
+              if (totalPen < bestPenalty) {
+                bestPenalty = totalPen;
+                bestSplit = sp;
+              }
+            }
+
+            const [teamA, teamB] = bestSplit;
+            [...teamA, ...teamB].forEach(p => {
+              playCount[p]++;
+              lastPlayedRound[p] = roundNum;
+            });
+            partnerCount[teamA[0]][teamA[1]] = (partnerCount[teamA[0]][teamA[1]] || 0) + 1;
+            partnerCount[teamA[1]][teamA[0]] = (partnerCount[teamA[1]][teamA[0]] || 0) + 1;
+            partnerCount[teamB[0]][teamB[1]] = (partnerCount[teamB[0]][teamB[1]] || 0) + 1;
+            partnerCount[teamB[1]][teamB[0]] = (partnerCount[teamB[1]][teamB[0]] || 0) + 1;
+
+            teamA.forEach(a => {
+              teamB.forEach(b => {
+                oppCount[a][b] = (oppCount[a][b] || 0) + 1;
+                oppCount[b][a] = (oppCount[b][a] || 0) + 1;
+              });
+            });
+
+            roundMatches.push({
+              id: `r${roundNum}_c${c}_${Math.random().toString(36).slice(2, 6)}`,
+              court: c,
+              teamA,
+              teamB,
+              scoreA: null,
+              scoreB: null
+            });
+            matchesCreated++;
+          }
+
+          rounds.push({
+            round: roundNum,
+            matches: roundMatches,
+            resting
+          });
+          roundNum++;
+        }
+
+        return rounds;
+      }
+
+      // --- Clean Empty Initial State ---
+      function createInitialData() {
+        return {
+          view: 'clubs', // 'clubs' | 'dashboard'
+          activeClubId: null,
+          activeTab: 'matches', // 'matches' | 'standings' | 'players' | 'records' | 'my' | 'cumulative'
+          matchViewMode: 'round', // 'round' | 'all'
+          currentRound: 1,
+          soundEnabled: false,
+          clubSearchQuery: '',
+          mySelectedPlayer: '',
+          includeCurrentInCumulative: true,
+          openAccordions: {
+            leagueSettings: false,
+            shuttlecock: false,
+            deletedClubs: false,
+            publicArchive: false
+          },
+          clubs: []
+        };
+      }
+
+      // --- Load / Save State ---
+      let state = createInitialData();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.clubs)) {
+            state = Object.assign(state, parsed);
+            if (state.view === 'login') state.view = 'clubs';
+          }
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota errors
+        }
+        syncClubsToFirebase();
+      }
+
+      function getClub(id) {
+        return state.clubs.find(c => c.id === id) || state.clubs.find(c => !c.deleted) || null;
+      }
+
+      function getActiveClub() {
+        return getClub(state.activeClubId);
+      }
+
+      // --- Standings Computation ---
+      function computeStandings(club) {
+        if (!club) return [];
+        const map = {};
+        club.players.forEach(p => {
+          map[p.name] = {
+            name: p.name,
+            grade: p.grade || 'B',
+            played: 0,
+            wins: 0,
+            draws: 0,
+            losses: 0,
+            pf: 0,
+            pa: 0,
+            diff: 0,
+            points: 0
+          };
+        });
+
+        club.rounds.forEach(r => {
+          r.matches.forEach(m => {
+            if (m.scoreA == null || m.scoreB == null) return;
+            const sA = Number(m.scoreA);
+            const sB = Number(m.scoreB);
+            const aWin = sA > sB;
+            const bWin = sB > sA;
+            const draw = sA === sB;
+
+            m.teamA.forEach(name => {
+              if (!map[name]) {
+                map[name] = { name, grade: 'B', played: 0, wins: 0, draws: 0, losses: 0, pf: 0, pa: 0, diff: 0, points: 0 };
+              }
+              const st = map[name];
+              st.played++;
+              st.pf += sA;
+              st.pa += sB;
+              st.diff = st.pf - st.pa;
+              if (aWin) { st.wins++; st.points += 3; }
+              else if (draw) { st.draws++; st.points += 1; }
+              else { st.losses++; }
+            });
+
+            m.teamB.forEach(name => {
+              if (!map[name]) {
+                map[name] = { name, grade: 'B', played: 0, wins: 0, draws: 0, losses: 0, pf: 0, pa: 0, diff: 0, points: 0 };
+              }
+              const st = map[name];
+              st.played++;
+              st.pf += sB;
+              st.pa += sA;
+              st.diff = st.pf - st.pa;
+              if (bWin) { st.wins++; st.points += 3; }
+              else if (draw) { st.draws++; st.points += 1; }
+              else { st.losses++; }
+            });
+          });
+        });
+
+        return Object.values(map).sort((a, b) => {
+          if (b.points !== a.points) return b.points - a.points;
+          if (b.wins !== a.wins) return b.wins - a.wins;
+          if (b.diff !== a.diff) return b.diff - a.diff;
+          if (b.pf !== a.pf) return b.pf - a.pf;
+          return a.name.localeCompare(b.name, 'ko');
+        });
+      }
+
+      function getMatchCounts(club) {
+        if (!club) return { total: 0, completed: 0 };
+        let total = 0;
+        let completed = 0;
+        club.rounds.forEach(r => {
+          r.matches.forEach(m => {
+            total++;
+            if (m.scoreA != null && m.scoreB != null) completed++;
+          });
+        });
+        return { total, completed };
+      }
+
+      // --- Toast & Share Helpers ---
+      let toastTimer = null;
+      function showToast(msg) {
+        const root = document.getElementById('toast-root');
+        root.innerHTML = `<div class="toast-banner">${escapeHtml(msg)}</div>`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          root.innerHTML = '';
+        }, 2400);
+      }
+
+      const SHARE_BASE_URL_KEY = 'badminton_league_justin_share_url_v1';
+
+      function getEffectiveShareUrl(clubId, customBaseUrl) {
+        let base = (customBaseUrl || '').trim();
+        if (!base && window.location.href && window.location.href.startsWith('http')) {
+          base = window.location.href;
+        }
+        if (!base) {
+          try { base = localStorage.getItem(SHARE_BASE_URL_KEY) || ''; } catch (e) {}
+        }
+        if (!base) return '';
+        try {
+          const u = new URL(base);
+          if (clubId) u.searchParams.set('club', clubId);
+          return u.toString();
+        } catch (e) {
+          return base;
+        }
+      }
+
+      function buildStandingsSummaryText(club) {
+        if (!club) return '';
+        const list = computeStandings(club).filter(p => p.played > 0);
+        const { total, completed } = getMatchCounts(club);
+        const lines = [`🏸 [${club.name}] 배드민턴 대진 현황 (${completed}/${total}경기)`];
+        if (list.length > 0) {
+          lines.push('');
+          list.slice(0, 8).forEach((p, idx) => {
+            lines.push(`${idx + 1}위 ${p.name}: ${p.wins}승 ${p.losses}패 (득실 ${p.diff >= 0 ? '+' + p.diff : p.diff})`);
+          });
+        }
+        return lines.join('\n');
+      }
+
+      function shareAppLink(clubName, clubId) {
+        const isHostedHttp = Boolean(window.location.href && window.location.href.startsWith('http'));
+        let savedBase = '';
+        try { savedBase = localStorage.getItem(SHARE_BASE_URL_KEY) || ''; } catch (e) {}
+        const initialUrl = getEffectiveShareUrl(clubId, isHostedHttp ? window.location.href : savedBase);
+        const club = clubId ? getClub(clubId) : getActiveClub();
+        const defaultMsg = clubName
+          ? `🏸 [${clubName}] 배드민턴 대진표에 참여하세요!`
+          : '🏸 배드민턴 대진앱 by Justin에서 함께 리그를 진행해요!';
+
+        openModal(`
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <div class="text-[11px] font-bold text-slate-400">SHARE</div>
+              <h3 class="text-lg font-extrabold text-slate-900">친구에게 공유하기</h3>
+            </div>
+            <button id="close-share-modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">공유할 앱 웹 주소 (URL)</label>
+              <input id="share-url-input" type="url" value="${escapeHtml(initialUrl)}"
+                placeholder="https://your-site.netlify.app (배포한 주소 입력)"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              ${!isHostedHttp ? `
+                <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                  현재 미리보기 화면이라 자동 주소가 없습니다. 웹사이트에 올린 주소(예: Netlify·Vercel)를 한 번 입력해 두면 모임 링크가 자동으로 만들어집니다.
+                </p>
+              ` : ''}
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">초대 메시지</label>
+              <textarea id="share-msg-input" rows="2"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900">${escapeHtml(defaultMsg)}</textarea>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 pt-1">
+              <button id="native-share-btn" class="w-full py-3 rounded-xl btn-primary text-xs font-extrabold flex items-center justify-center gap-1.5">
+                <i data-lucide="share-2" class="w-4 h-4"></i> 카카오톡 · 메시지 앱으로 바로 공유
+              </button>
+              <div class="grid grid-cols-2 gap-2">
+                <button id="copy-link-only-btn" class="py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 text-xs font-extrabold hover:bg-slate-200">
+                  링크+문구 복사
+                </button>
+                <button id="copy-standings-btn" class="py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 text-xs font-extrabold hover:bg-slate-200">
+                  현재 순위표 복사
+                </button>
+              </div>
+            </div>
+          </div>
+        `, () => {
+          document.getElementById('close-share-modal').addEventListener('click', closeModal);
+          const urlInput = document.getElementById('share-url-input');
+          const msgInput = document.getElementById('share-msg-input');
+
+          const getComposed = () => {
+            const rawUrl = urlInput.value.trim();
+            if (rawUrl && !isHostedHttp) {
+              try { localStorage.setItem(SHARE_BASE_URL_KEY, rawUrl.split('?')[0]); } catch (e) {}
+            }
+            const finalUrl = rawUrl ? getEffectiveShareUrl(clubId, rawUrl) : '';
+            const msg = msgInput.value.trim() || defaultMsg;
+            return { finalUrl, msg, combined: finalUrl ? `${msg}\n${finalUrl}` : msg };
+          };
+
+          document.getElementById('native-share-btn').addEventListener('click', () => {
+            const { finalUrl, msg, combined } = getComposed();
+            if (navigator.share) {
+              const payload = finalUrl
+                ? { title: '배드민턴 대진앱 by Justin', text: msg, url: finalUrl }
+                : { title: '배드민턴 대진앱 by Justin', text: msg };
+              navigator.share(payload).then(() => {
+                closeModal();
+              }).catch(() => {
+                copyText(combined, '공유 창을 열 수 없어 클립보드에 복사했습니다.');
+              });
+            } else {
+              copyText(combined, '이 환경에서는 바로 공유 대신 클립보드에 복사됩니다. 카톡에 붙여넣기 하세요!');
+            }
+          });
+
+          document.getElementById('copy-link-only-btn').addEventListener('click', () => {
+            const { combined } = getComposed();
+            copyText(combined, '링크와 초대 문구가 복사되었습니다.');
+          });
+
+          document.getElementById('copy-standings-btn').addEventListener('click', () => {
+            if (!club) {
+              showToast('선택된 모임이 없습니다.');
+              return;
+            }
+            copyText(buildStandingsSummaryText(club), '현재 모임 순위표가 복사되었습니다.');
+          });
+        });
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(successMsg);
+          }).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (e) {
+          showToast('복사에 실패했습니다.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // --- Modal System ---
+      function closeModal() {
+        document.getElementById('modal-root').innerHTML = '';
+      }
+
+      function openModal(html, onBind) {
+        const root = document.getElementById('modal-root');
+        root.innerHTML = `
+          <div class="modal-backdrop" id="modal-backdrop">
+            <div class="modal-card p-5" id="modal-card">
+              ${html}
+            </div>
+          </div>
+        `;
+        document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+          if (e.target.id === 'modal-backdrop') closeModal();
+        });
+        if (window.lucide) lucide.createIcons();
+        if (onBind) onBind();
+      }
+
+      // --- Score Input Modal ---
+      function openScoreModal(roundNum, matchId) {
+        const club = getActiveClub();
+        if (!club) return;
+        const roundObj = club.rounds.find(r => r.round === roundNum);
+        if (!roundObj) return;
+        const match = roundObj.matches.find(m => m.id === matchId);
+        if (!match) return;
+
+        const target = club.settings.targetScore || 25;
+        let sA = match.scoreA != null ? match.scoreA : 0;
+        let sB = match.scoreB != null ? match.scoreB : 0;
+
+        openModal(`
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">${roundNum}라운드 · 코트 ${match.court}</span>
+              <span class="text-xs text-slate-400">목표 ${target}점</span>
+            </div>
+            <button id="close-score-modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <h3 class="text-lg font-extrabold text-slate-900 mb-4 text-center">경기 점수 입력</h3>
+
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <div class="text-xs font-bold text-slate-500 mb-1">TEAM A</div>
+              <div class="text-sm font-extrabold text-slate-900 leading-snug mb-3">${escapeHtml(match.teamA.join(' · '))}</div>
+              <input id="input-score-a" type="number" min="0" max="50" value="${sA}"
+                class="w-full text-center text-3xl font-black tabular-nums py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              <div class="flex gap-1.5 mt-2.5">
+                <button data-quick-a="-1" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600">-1</button>
+                <button data-quick-a="1" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700">+1</button>
+                <button data-set-a="${target}" class="flex-1 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">${target}점</button>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <div class="text-xs font-bold text-blue-600 mb-1">TEAM B</div>
+              <div class="text-sm font-extrabold text-slate-900 leading-snug mb-3">${escapeHtml(match.teamB.join(' · '))}</div>
+              <input id="input-score-b" type="number" min="0" max="50" value="${sB}"
+                class="w-full text-center text-3xl font-black tabular-nums py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              <div class="flex gap-1.5 mt-2.5">
+                <button data-quick-b="-1" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600">-1</button>
+                <button data-quick-b="1" class="flex-1 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700">+1</button>
+                <button data-set-b="${target}" class="flex-1 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">${target}점</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <button id="clear-score-btn" class="px-4 py-3 rounded-xl border border-slate-200 text-sm font-bold text-slate-500 hover:bg-slate-50">초기화</button>
+            <button id="save-score-btn" class="flex-1 py-3 rounded-xl btn-primary text-sm font-bold shadow-sm">점수 저장하기</button>
+          </div>
+        `, () => {
+          const inpA = document.getElementById('input-score-a');
+          const inpB = document.getElementById('input-score-b');
+
+          document.getElementById('close-score-modal').addEventListener('click', closeModal);
+
+          document.querySelectorAll('[data-quick-a]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const delta = Number(btn.getAttribute('data-quick-a'));
+              inpA.value = Math.max(0, Math.min(50, (Number(inpA.value) || 0) + delta));
+              playSound('click');
+            });
+          });
+          document.querySelectorAll('[data-quick-b]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const delta = Number(btn.getAttribute('data-quick-b'));
+              inpB.value = Math.max(0, Math.min(50, (Number(inpB.value) || 0) + delta));
+              playSound('click');
+            });
+          });
+          document.querySelectorAll('[data-set-a]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              inpA.value = btn.getAttribute('data-set-a');
+              playSound('click');
+            });
+          });
+          document.querySelectorAll('[data-set-b]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              inpB.value = btn.getAttribute('data-set-b');
+              playSound('click');
+            });
+          });
+
+          document.getElementById('clear-score-btn').addEventListener('click', () => {
+            match.scoreA = null;
+            match.scoreB = null;
+            saveState();
+            closeModal();
+            showToast('점수가 초기화되었습니다.');
+            render();
+          });
+
+          document.getElementById('save-score-btn').addEventListener('click', () => {
+            const valA = Math.max(0, Math.min(50, parseInt(inpA.value, 10) || 0));
+            const valB = Math.max(0, Math.min(50, parseInt(inpB.value, 10) || 0));
+            match.scoreA = valA;
+            match.scoreB = valB;
+            saveState();
+            playSound('save');
+            closeModal();
+            showToast(`${roundNum}라운드 코트 ${match.court} 점수가 저장되었습니다.`);
+            render();
+          });
+        });
+      }
+
+      // --- Create / Manage Club Modal ---
+      function openOwnerModal() {
+        const activeClubs = state.clubs.filter(c => !c.deleted);
+        openModal(`
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <div class="text-xs font-bold text-slate-400">CLUB MANAGEMENT</div>
+              <h3 class="text-lg font-extrabold text-slate-900">새 모임 만들기 · 관리</h3>
+            </div>
+            <button id="close-owner-modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 mb-4 space-y-2.5">
+            <div class="text-sm font-bold text-slate-900">새 모임 정보 입력</div>
+            <input id="new-club-name" type="text" placeholder="모임 이름 입력 (예: 화요 민턴)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">초기 참여자 명단 (선택 · 쉼표 또는 줄바꿈 구분)</label>
+              <textarea id="new-club-players" rows="2" placeholder="예: 한승재, 이태현, 이기범, 김한식..."
+                style="min-height: 68px; max-height: 280px;"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-slate-900 resize-none overflow-y-auto"></textarea>
+            </div>
+            <button id="create-club-btn" class="w-full py-3 rounded-xl btn-primary text-sm font-bold">모임 생성하고 시작하기</button>
+          </div>
+
+          ${activeClubs.length > 0 ? `
+            <div class="text-xs font-bold text-slate-500 mb-2">등록된 모임 (${activeClubs.length})</div>
+            <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+              ${activeClubs.map(c => `
+                <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-white">
+                  <div>
+                    <div class="text-sm font-bold text-slate-900">${escapeHtml(c.name)}</div>
+                    <div class="text-[11px] text-slate-500">등록 인원 ${c.players.length}명</div>
+                  </div>
+                  <button data-delete-club="${c.id}" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">삭제</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        `, () => {
+          document.getElementById('close-owner-modal').addEventListener('click', closeModal);
+          const newPlayersTa = document.getElementById('new-club-players');
+          if (newPlayersTa) {
+            const autoResizeTa = () => {
+              newPlayersTa.style.height = 'auto';
+              newPlayersTa.style.height = Math.min(Math.max(newPlayersTa.scrollHeight, 68), 280) + 'px';
+            };
+            newPlayersTa.addEventListener('input', autoResizeTa);
+            autoResizeTa();
+          }
+          document.getElementById('create-club-btn').addEventListener('click', () => {
+            const name = document.getElementById('new-club-name').value.trim();
+            if (!name) {
+              showToast('모임 이름을 입력해 주세요.');
+              return;
+            }
+            const rawPlayers = document.getElementById('new-club-players').value.trim();
+
+            const playerNames = rawPlayers
+              ? [...new Set(rawPlayers.split(/[,\n]+/).map(s => s.trim()).filter(Boolean))]
+              : [];
+
+            const players = playerNames.map((n, i) => ({
+              id: `p_${Date.now()}_${i}`,
+              name: n,
+              active: true,
+              grade: 'B'
+            }));
+
+            const rounds = players.length >= 4
+              ? generateBalancedSchedule(players.map(p => p.name), 2, 4)
+              : [];
+
+            const newClub = {
+              id: 'club_' + Date.now(),
+              name,
+              recent: true,
+              deleted: false,
+              settings: {
+                courts: 2,
+                gamesPerPlayer: 4,
+                targetScore: 25,
+                entryShuttlePerPlayer: 2,
+                awardTopN: 3
+              },
+              players,
+              rounds,
+              records: []
+            };
+
+            state.clubs.forEach(c => { c.recent = false; });
+            state.clubs.unshift(newClub);
+            state.activeClubId = newClub.id;
+            state.view = 'dashboard';
+            state.activeTab = players.length >= 4 ? 'matches' : 'players';
+            state.currentRound = 1;
+            saveState();
+            closeModal();
+            playSound('save');
+            showToast(`'${name}' 모임이 생성되었습니다.`);
+            render();
+          });
+
+          document.querySelectorAll('[data-delete-club]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-delete-club');
+              const club = state.clubs.find(c => c.id === id);
+              if (club) {
+                club.deleted = true;
+                if (state.activeClubId === id) {
+                  const next = state.clubs.find(c => !c.deleted);
+                  state.activeClubId = next ? next.id : null;
+                }
+                saveState();
+                closeModal();
+                showToast(`'${club.name}' 모임이 삭제되었습니다.`);
+                render();
+              }
+            });
+          });
+        });
+      }
+
+      // --- PWA Install Info Modal ---
+      function openInstallGuideModal() {
+        openModal(`
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-lg font-extrabold text-slate-900">홈 화면에 앱 추가하기</h3>
+            <button id="close-install-modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 mb-4">브라우저 메뉴에서 홈 화면에 추가하면 앱처럼 전체 화면으로 바로 열 수 있습니다.</p>
+          <div class="space-y-2.5 text-sm">
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="font-bold text-slate-900 mb-1">안드로이드 (Chrome / 삼성 인터넷)</div>
+              <div class="text-xs text-slate-600 leading-relaxed">우측 상단 메뉴(⋮) → <b>홈 화면에 추가</b> 선택</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="font-bold text-slate-900 mb-1">아이폰 (Safari)</div>
+              <div class="text-xs text-slate-600 leading-relaxed">하단 공유 버튼(□↑) → <b>홈 화면에 추가</b> 선택</div>
+            </div>
+          </div>
+          <button id="ok-install-modal" class="w-full mt-4 py-3 rounded-xl btn-primary text-sm font-bold">확인</button>
+        `, () => {
+          document.getElementById('close-install-modal').addEventListener('click', closeModal);
+          document.getElementById('ok-install-modal').addEventListener('click', closeModal);
+        });
+      }
+
+      // --- Firebase Realtime Sync Modal ---
+      function openFirebaseModal() {
+        const cfg = getSavedFirebaseConfig();
+        const currentText = cfg ? JSON.stringify(cfg, null, 2) : '';
+        const statusBadge = fbStatus === 'connected'
+          ? '<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-extrabold">● 실시간 동기화 연결됨</span>'
+          : fbStatus === 'connecting'
+          ? '<span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-extrabold">연결 중...</span>'
+          : fbStatus === 'error'
+          ? `<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 text-xs font-extrabold">연결 오류: ${escapeHtml(fbErrorMsg)}</span>`
+          : '<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-extrabold">로컬 저장 모드</span>';
+
+        openModal(`
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <div class="text-[11px] font-bold text-slate-400">REALTIME SYNC</div>
+              <h3 class="text-lg font-extrabold text-slate-900">Firebase 실시간 DB 연동</h3>
+            </div>
+            <button id="close-fb-modal" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <div class="mb-3">${statusBadge}</div>
+
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1.5 mb-4 leading-relaxed">
+            <div class="font-extrabold text-slate-900">3분 연동 방법 (무료)</div>
+            <div>1. <a href="https://console.firebase.google.com" target="_blank" rel="noopener" class="text-blue-600 font-bold underline">Firebase 콘솔</a>에서 프로젝트 생성</div>
+            <div>2. 좌측 메뉴 <b>빌드 → Realtime Database</b> → 데이터베이스 만들기 (테스트 모드)</div>
+            <div>3. 생성된 <b>DB URL</b> (https://...firebasedatabase.app) 또는 웹 앱 설정 JSON을 아래에 붙여넣고 저장하세요.</div>
+          </div>
+
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Firebase 설정 (DB URL 또는 firebaseConfig JSON)</label>
+          <textarea id="fb-config-input" rows="5" placeholder='https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app
+또는 firebaseConfig JSON 붙여넣기'
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-slate-900">${escapeHtml(currentText)}</textarea>
+
+          <div class="flex gap-2 mt-3">
+            ${cfg && !DEFAULT_FIREBASE_CONFIG ? `<button id="disconnect-fb-btn" class="px-4 py-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 text-xs font-bold">연동 해제</button>` : ''}
+            <button id="save-fb-btn" class="flex-1 py-3 rounded-xl btn-primary text-xs font-extrabold">저장하고 실시간 연결</button>
+          </div>
+        `, () => {
+          document.getElementById('close-fb-modal').addEventListener('click', closeModal);
+          const discBtn = document.getElementById('disconnect-fb-btn');
+          if (discBtn) {
+            discBtn.addEventListener('click', () => {
+              try { localStorage.removeItem(FB_CONFIG_KEY); } catch (e) {}
+              fbStatus = 'local';
+              fbDb = null;
+              closeModal();
+              showToast('로컬 저장 모드로 전환되었습니다.');
+              render();
+            });
+          }
+          document.getElementById('save-fb-btn').addEventListener('click', () => {
+            const rawVal = document.getElementById('fb-config-input').value;
+            try {
+              const parsed = parseFirebaseConfigInput(rawVal);
+              if (!parsed) {
+                showToast('Firebase URL 또는 설정을 입력해 주세요.');
+                return;
+              }
+              try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(parsed)); } catch (e) {}
+              closeModal();
+              initFirebase();
+              showToast('Firebase 실시간 DB에 연결을 시도합니다...');
+              render();
+            } catch (err) {
+              showToast('설정 형식이 올바르지 않습니다: ' + err.message);
+            }
+          });
+        });
+      }
+
+      // --- Render: 1) Club Selection View ---
+      function renderClubsView() {
+        const query = state.clubSearchQuery.trim().toLowerCase();
+        const activeClubs = state.clubs.filter(c => !c.deleted && (!query || c.name.toLowerCase().includes(query)));
+        const deletedClubs = state.clubs.filter(c => c.deleted);
+        const allRecords = state.clubs.flatMap(c => (c.records || []).map(r => ({ ...r, clubName: c.name })));
+        const hasAnyClub = state.clubs.some(c => !c.deleted);
+
+        return `
+          <div class="px-4 pt-6 pb-10">
+            <div class="flex items-start justify-between mb-2">
+              <div>
+                <div class="text-[11px] font-extrabold tracking-widest text-slate-400">LEAGUE MATCHES</div>
+                <h1 class="text-2xl font-black text-slate-900 tracking-tight mt-0.5">배드민턴 대진앱 <span class="text-blue-600 font-extrabold text-lg">by Justin</span></h1>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="open-fb-clubs-btn" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg border shadow-sm transition ${fbStatus === 'connected' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'}">
+                  <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+                  <span>${fbStatus === 'connected' ? '실시간' : 'DB 연동'}</span>
+                </button>
+                <button id="open-owner-btn" class="text-xs font-bold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg bg-white border border-slate-200 shadow-sm transition">모임 관리</button>
+              </div>
+            </div>
+
+            <button id="open-install-btn" class="text-xs font-semibold text-slate-500 hover:text-slate-800 mb-5 inline-block">앱 설치 안내</button>
+
+            <div class="flex items-end justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-lg font-black text-slate-900">우리 모임</h2>
+                <p class="text-xs text-slate-500 mt-0.5">모임마다 명단·대진표·점수·기록을 따로 관리합니다.</p>
+              </div>
+              <button id="quick-create-club-btn" class="btn-primary px-4 py-2.5 rounded-xl text-xs font-extrabold shrink-0 shadow-sm flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i> 새 모임 만들기
+              </button>
+            </div>
+
+            ${hasAnyClub ? `
+              <div class="mb-4">
+                <input id="club-search-input" type="text" value="${escapeHtml(state.clubSearchQuery)}" placeholder="모임 이름 검색"
+                  class="w-full px-4 py-3 rounded-2xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+            ` : ''}
+
+            <div class="space-y-3">
+              ${activeClubs.length === 0 ? `
+                <div class="card-surface p-8 text-center">
+                  <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="users" class="w-6 h-6"></i>
+                  </div>
+                  <div class="text-sm font-extrabold text-slate-900">
+                    ${hasAnyClub ? '검색된 모임이 없습니다.' : '아직 등록된 모임이 없습니다.'}
+                  </div>
+                  <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                    ${hasAnyClub ? '다른 검색어로 찾아보세요.' : '새 모임을 만들고 참여자 이름을 입력해 바로 대진표를 시작해 보세요.'}
+                  </p>
+                  ${!hasAnyClub ? `
+                    <button id="empty-create-club-btn" class="mt-4 btn-primary px-5 py-3 rounded-xl text-xs font-extrabold shadow-sm">
+                      + 첫 번째 모임 만들기
+                    </button>
+                  ` : ''}
+                </div>
+              ` : activeClubs.map(c => `
+                <div class="card-surface px-4 py-4 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-base font-black text-slate-900 truncate">${escapeHtml(c.name)}</span>
+                      ${c.recent ? '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">최근 이용</span>' : ''}
+                    </div>
+                    <div class="text-xs text-slate-400 mt-1">등록 인원 ${c.players.length}명 · 참가 중 ${c.players.filter(p => p.active).length}명</div>
+                  </div>
+                  <button data-select-club="${c.id}" class="btn-primary px-5 py-2.5 rounded-full text-xs font-extrabold shrink-0">입장하기</button>
+                </div>
+              `).join('')}
+            </div>
+
+            ${state.activeClubId && getActiveClub() ? `
+              <div class="flex gap-2 mt-5">
+                <button id="return-current-club-btn" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800 hover:bg-slate-50">현재 모임으로 돌아가기</button>
+                <button id="share-app-btn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                  <i data-lucide="share-2" class="w-3.5 h-3.5"></i> 링크 공유
+                </button>
+              </div>
+            ` : ''}
+
+            ${(deletedClubs.length > 0 || allRecords.length > 0) ? `
+              <div class="mt-6 border-t border-slate-200 pt-3 space-y-2.5">
+                ${deletedClubs.length > 0 ? `
+                  <div>
+                    <button data-toggle-acc="deletedClubs" class="flex items-center gap-1.5 text-xs font-bold text-slate-600">
+                      <span>${state.openAccordions.deletedClubs ? '▼' : '▶'}</span> 삭제한 모임 복구 (${deletedClubs.length})
+                    </button>
+                    ${state.openAccordions.deletedClubs ? `
+                      <div class="mt-2 space-y-2">
+                        ${deletedClubs.map(c => `
+                          <div class="flex items-center justify-between p-3 rounded-xl bg-white border border-slate-200">
+                            <span class="text-xs font-bold text-slate-700">${escapeHtml(c.name)}</span>
+                            <button data-restore-club="${c.id}" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">복구</button>
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                ` : ''}
+
+                ${allRecords.length > 0 ? `
+                  <div class="pt-1">
+                    <button data-toggle-acc="publicArchive" class="flex items-center gap-1.5 text-xs font-bold text-slate-500">
+                      <span>${state.openAccordions.publicArchive ? '▼' : '▶'}</span> 이전 기록 보기 (${allRecords.length})
+                    </button>
+                    ${state.openAccordions.publicArchive ? `
+                      <div class="mt-2 space-y-2">
+                        ${allRecords.map(r => `
+                          <div class="p-3 rounded-xl bg-white border border-slate-200 text-xs">
+                            <div class="flex justify-between font-bold text-slate-800">
+                              <span>[${escapeHtml(r.clubName)}] ${escapeHtml(r.title)}</span>
+                              <span class="text-blue-600">1위 ${escapeHtml(r.mvp)}</span>
+                            </div>
+                            <div class="text-slate-400 mt-1">${escapeHtml(r.date)} · ${r.playerCount}명 · ${r.totalMatches}경기</div>
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      // --- Render: 2) Main Dashboard View ---
+      function renderDashboardView() {
+        const club = getActiveClub();
+        if (!club) {
+          state.view = 'clubs';
+          return renderClubsView();
+        }
+        const activePlayers = club.players.filter(p => p.active);
+        const { total, completed } = getMatchCounts(club);
+        const progressPct = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+        if (state.currentRound > club.rounds.length && club.rounds.length > 0) {
+          state.currentRound = 1;
+        }
+
+        const tabs = [
+          { id: 'matches', label: '경기' },
+          { id: 'standings', label: '순위' },
+          { id: 'players', label: '참여자' },
+          { id: 'records', label: '기록' },
+          { id: 'my', label: '내 경기' },
+          { id: 'cumulative', label: '누적' }
+        ];
+
+        return `
+          <div>
+            <!-- Clean Minimal Slate Header -->
+            <div class="clean-header px-5 pt-5 pb-5 text-white">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-slate-400">
+                    <i data-lucide="trophy" class="w-3.5 h-3.5 text-blue-400"></i>
+                    <span>LEAGUE MATCHES</span>
+                  </div>
+                  <h1 class="text-xl font-black tracking-tight mt-1">배드민턴 대진앱 <span class="text-blue-400 font-bold text-base">by Justin</span></h1>
+                  <div class="flex flex-wrap gap-1.5 mt-3">
+                    <span class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-slate-200">${activePlayers.length}명 참가</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-slate-200">${club.settings.courts}코트</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-slate-200">총 ${total}경기</span>
+                  </div>
+                </div>
+
+                <div class="px-4 py-2.5 rounded-2xl bg-white/10 border border-white/10 text-center shrink-0">
+                  <div class="text-[11px] font-semibold text-slate-300">경기 진행</div>
+                  <div class="mt-0.5 tabular-nums">
+                    <span class="text-2xl font-black text-white">${completed}</span>
+                    <span class="text-sm font-bold text-slate-400"> / ${total}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div class="h-full rounded-full bg-blue-500 transition-all duration-300" style="width: ${progressPct}%"></div>
+              </div>
+            </div>
+
+            <div class="px-3.5 mt-3.5 space-y-3">
+              <!-- Club Top Bar Card -->
+              <div class="card-surface p-4">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-base font-black text-slate-900 truncate">${escapeHtml(club.name)}</span>
+                    <button id="open-fb-dash-btn" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${fbStatus === 'connected' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                      <span>${fbStatus === 'connected' ? '● 실시간 동기화' : '로컬 저장 · DB 연동'}</span>
+                    </button>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="toggle-sound-btn" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-[11px] font-bold text-slate-600 hover:bg-slate-50">
+                      <i data-lucide="${state.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-3.5 h-3.5"></i>
+                      <span>${state.soundEnabled ? '효과음 켜짐' : '효과음 꺼짐'}</span>
+                    </button>
+                    <button id="share-link-dash-btn" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-[11px] font-bold text-slate-700 hover:bg-slate-50">
+                      <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                      <span>링크 공유</span>
+                    </button>
+                    <button id="switch-club-btn" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-[11px] font-extrabold text-slate-800 hover:bg-slate-50">
+                      모임 전환
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 6 Nav Tabs -->
+              <div class="grid grid-cols-6 gap-1.5">
+                ${tabs.map(t => `
+                  <button data-tab="${t.id}" class="tab-pill ${state.activeTab === t.id ? 'active' : ''}">${t.label}</button>
+                `).join('')}
+              </div>
+
+              <!-- Tab Content -->
+              ${state.activeTab === 'matches' ? renderMatchesTab(club) : ''}
+              ${state.activeTab === 'standings' ? renderStandingsTab(club) : ''}
+              ${state.activeTab === 'players' ? renderPlayersTab(club) : ''}
+              ${state.activeTab === 'records' ? renderRecordsTab(club) : ''}
+              ${state.activeTab === 'my' ? renderMyMatchesTab(club) : ''}
+              ${state.activeTab === 'cumulative' ? renderCumulativeTab(club) : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      // --- Tab 1: Matches (경기) ---
+      function renderMatchesTab(club) {
+        const activePlayers = club.players.filter(p => p.active);
+        const currentRoundObj = club.rounds.find(r => r.round === state.currentRound) || club.rounds[0];
+
+        const courtsCount = Math.min(4, Math.max(1, Number(club.settings.courts || 2)));
+        const entryPerPlayer = Math.min(5, Math.max(1, Number(club.settings.entryShuttlePerPlayer ?? 2)));
+        const totalEntryShuttles = activePlayers.length * entryPerPlayer;
+        const maxWinners = Math.max(1, activePlayers.length - 1);
+        const awardTopN = Math.min(Math.max(1, Number(club.settings.awardTopN ?? 3)), maxWinners);
+        const gamesLabel = club.settings.gamesPerPlayer === 'all_partners' ? '모두 1번씩 팀' : `1인 ${club.settings.gamesPerPlayer}경기`;
+        const distribution = computeShuttleDistribution(totalEntryShuttles, awardTopN);
+        const standings = computeStandings(club);
+
+        return `
+          <div class="space-y-3">
+            <!-- League Settings Accordion -->
+            <div class="card-surface overflow-hidden">
+              <button data-toggle-acc="leagueSettings" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-black text-slate-900">리그 설정</span>
+                    <span class="text-xs font-semibold text-slate-500">${activePlayers.length}명 · ${gamesLabel} · ${courtsCount}코트</span>
+                  </div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">설정 변경 · 대진 새로 뽑기 · 리그 기록 저장</div>
+                </div>
+                <i data-lucide="${state.openAccordions.leagueSettings ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-500"></i>
+              </button>
+
+              ${state.openAccordions.leagueSettings ? `
+                <div class="px-4 pb-4 pt-1 border-t border-slate-100 space-y-3">
+                  <div class="grid grid-cols-3 gap-2">
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-500 mb-1">코트 수</label>
+                      <select id="set-courts" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                        ${[1, 2, 3, 4].map(n => `<option value="${n}" ${courtsCount === n ? 'selected' : ''}>${n}코트</option>`).join('')}
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-500 mb-1">1인 경기 수</label>
+                      <select id="set-games" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                        ${[2, 3, 4, 5, 6].map(n => `<option value="${n}" ${club.settings.gamesPerPlayer === n ? 'selected' : ''}>${n}경기</option>`).join('')}
+                        <option value="all_partners" ${club.settings.gamesPerPlayer === 'all_partners' ? 'selected' : ''}>모두 1번씩 팀</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-500 mb-1">목표 점수</label>
+                      <select id="set-target" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                        ${[15, 21, 25, 31].map(n => `<option value="${n}" ${club.settings.targetScore === n ? 'selected' : ''}>${n}점</option>`).join('')}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2">
+                    <button id="regenerate-bracket-btn" class="py-2.5 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 text-xs font-extrabold hover:bg-slate-200">
+                      대진 새로 뽑기
+                    </button>
+                    <button id="save-league-record-btn" class="py-2.5 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 text-xs font-extrabold hover:bg-slate-200">
+                      현재 리그 기록 저장
+                    </button>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Shuttlecock Award Accordion (Entry Shuttlecocks & Top-N Distribution) -->
+            <div class="card-surface overflow-hidden">
+              <button data-toggle-acc="shuttlecock" class="w-full px-4 py-3.5 flex items-center justify-between text-left">
+                <div class="flex items-center gap-2">
+                  <span class="text-base">🏸</span>
+                  <div>
+                    <span class="text-sm font-black text-slate-900">셔틀콕 시상</span>
+                    <span class="text-[11px] text-slate-400 ml-1.5">1인 ${entryPerPlayer}개 · 상위 ${awardTopN}명</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-extrabold text-slate-700">총 ${totalEntryShuttles}개</span>
+                  <i data-lucide="${state.openAccordions.shuttlecock ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-500"></i>
+                </div>
+              </button>
+              ${state.openAccordions.shuttlecock ? `
+                <div class="px-4 pb-4 pt-2.5 border-t border-slate-100 text-xs space-y-3">
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-500 mb-1">1인 참가콕 개수</label>
+                      <select id="set-entry-shuttle" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                        ${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${entryPerPlayer === n ? 'selected' : ''}>1인 ${n}개</option>`).join('')}
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-slate-500 mb-1">시상 인원 (상위)</label>
+                      <select id="set-award-topn" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                        ${Array.from({ length: maxWinners }, (_, i) => i + 1).map(n => `<option value="${n}" ${awardTopN === n ? 'selected' : ''}>상위 ${n}명</option>`).join('')}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="flex justify-between items-center px-3 py-2 rounded-xl bg-slate-50 text-slate-600">
+                    <span>참가콕 합계 (${activePlayers.length}명 × ${entryPerPlayer}개)</span>
+                    <span class="font-black text-slate-900 tabular-nums">총 ${totalEntryShuttles}개</span>
+                  </div>
+
+                  <div class="grid ${awardTopN === 1 ? 'grid-cols-1' : awardTopN === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-2">
+                    ${distribution.map((d, idx) => {
+                      const winner = standings[idx] ? standings[idx].name : '-';
+                      return `
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                          <div class="text-[11px] font-bold text-slate-500">${d.rank} (${d.pct}%)</div>
+                          <div class="text-sm font-black text-blue-600 mt-0.5 tabular-nums">${d.count}개</div>
+                          <div class="text-xs font-bold text-slate-900 mt-0.5 truncate">${escapeHtml(winner)}</div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            ${club.rounds.length === 0 ? `
+              <div class="card-surface p-8 text-center">
+                <div class="text-sm font-extrabold text-slate-800">아직 생성된 대진표가 없습니다.</div>
+                <div class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                  현재 등록된 참여자는 <b>${activePlayers.length}명</b>입니다.<br/>최소 4명 이상 등록한 뒤 대진표를 뽑아주세요.
+                </div>
+                <button id="go-to-players-tab-btn" class="mt-4 btn-primary px-5 py-2.5 rounded-xl text-xs font-extrabold">
+                  참여자 명단 입력하기 →
+                </button>
+              </div>
+            ` : `
+              <!-- View Mode Toggle -->
+              <div class="grid grid-cols-2 gap-2">
+                <button data-match-view="round" class="py-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${state.matchViewMode === 'round' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'}">
+                  <i data-lucide="calendar-days" class="w-4 h-4"></i> 라운드별 보기
+                </button>
+                <button data-match-view="all" class="py-3 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${state.matchViewMode === 'all' ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'}">
+                  <i data-lucide="list-checks" class="w-4 h-4"></i> 전체 대진표 보기
+                </button>
+              </div>
+
+              ${state.matchViewMode === 'round' ? `
+                <!-- Round Navigator -->
+                <div class="flex items-center justify-between pt-1">
+                  <button id="prev-round-btn" class="w-11 h-11 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-40" ${state.currentRound <= 1 ? 'disabled' : ''}>
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                  </button>
+                  <div class="text-center">
+                    <div class="text-[11px] font-extrabold tracking-widest text-slate-400">ROUND</div>
+                    <div class="text-xl font-black text-slate-900">${state.currentRound}라운드</div>
+                  </div>
+                  <button id="next-round-btn" class="w-11 h-11 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-40" ${state.currentRound >= club.rounds.length ? 'disabled' : ''}>
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                  </button>
+                </div>
+
+                <!-- Quick Round Pills -->
+                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                  ${club.rounds.map(r => `
+                    <button data-goto-round="${r.round}" class="round-pill ${r.round === state.currentRound ? 'active' : ''}">${r.round}</button>
+                  `).join('')}
+                </div>
+
+                <!-- Round Jump Dropdown -->
+                <div class="flex items-center justify-center gap-2 text-xs font-bold text-slate-500">
+                  <span>라운드 바로 이동</span>
+                  <select id="round-jump-select" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-800 shadow-sm">
+                    ${club.rounds.map(r => `<option value="${r.round}" ${r.round === state.currentRound ? 'selected' : ''}>${r.round} / ${club.rounds.length}라운드</option>`).join('')}
+                  </select>
+                </div>
+
+                <!-- Court Cards for Current Round -->
+                <div class="space-y-3">
+                  ${currentRoundObj.matches.map(m => renderCourtMatchCard(currentRoundObj.round, m)).join('')}
+                </div>
+
+                <!-- Resting Players Card -->
+                <div class="card-surface p-4">
+                  <div class="flex items-center gap-1.5 text-xs font-bold text-slate-500 mb-3">
+                    <i data-lucide="users" class="w-4 h-4 text-slate-400"></i>
+                    <span>이번 라운드 휴식 (${currentRoundObj.resting.length}명)</span>
+                  </div>
+                  ${currentRoundObj.resting.length === 0 ? `
+                    <div class="text-xs text-slate-400">전원 출전 라운드입니다.</div>
+                  ` : `
+                    <div class="flex flex-wrap gap-2">
+                      ${currentRoundObj.resting.map(name => `
+                        <span class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">${escapeHtml(name)}</span>
+                      `).join('')}
+                    </div>
+                  `}
+                </div>
+              ` : `
+                <!-- All Rounds View -->
+                <div class="space-y-4">
+                  ${club.rounds.map(r => `
+                    <div class="space-y-2.5">
+                      <div class="flex items-center justify-between px-1">
+                        <span class="text-sm font-black text-slate-900">ROUND ${r.round}</span>
+                        <span class="text-[11px] font-semibold text-slate-400">휴식: ${r.resting.length > 0 ? escapeHtml(r.resting.join(', ')) : '없음'}</span>
+                      </div>
+                      ${r.matches.map(m => renderCourtMatchCard(r.round, m)).join('')}
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            `}
+          </div>
+        `;
+      }
+
+      function renderCourtMatchCard(roundNum, m) {
+        const done = m.scoreA != null && m.scoreB != null;
+        const aWin = done && Number(m.scoreA) > Number(m.scoreB);
+        const bWin = done && Number(m.scoreB) > Number(m.scoreA);
+
+        return `
+          <div class="card-surface overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-slate-900 text-white text-xs font-black flex items-center justify-center">${m.court}</span>
+                <span class="text-sm font-black text-slate-900">코트 ${m.court}</span>
+              </div>
+              <button data-edit-score="${roundNum}|${m.id}" class="text-xs font-extrabold ${done ? 'text-blue-600' : 'text-slate-600'} hover:underline">
+                ${done ? '✓ 입력 완료' : '점수 입력'}
+              </button>
+            </div>
+
+            <div class="px-4 py-4 flex items-center justify-between gap-2">
+              <!-- Team A -->
+              <div class="flex-1 min-w-0 text-left">
+                <div class="flex items-center gap-1 text-[11px] font-extrabold text-slate-400 mb-1">
+                  ${aWin ? '<span class="text-blue-600">WIN</span>' : '<span>TEAM A</span>'}
+                </div>
+                <div class="text-sm font-black text-slate-900 leading-snug truncate">${escapeHtml(m.teamA[0])}</div>
+                <div class="text-sm font-black text-slate-900 leading-snug truncate">${escapeHtml(m.teamA[1])}</div>
+              </div>
+
+              <!-- Scores -->
+              <div class="flex items-center gap-1.5 shrink-0" data-edit-score="${roundNum}|${m.id}">
+                <div class="score-box tabular-nums ${!done ? 'pending' : aWin ? 'winner' : 'neutral'}">
+                  ${done ? m.scoreA : '-'}
+                </div>
+                <span class="text-slate-300 font-black">:</span>
+                <div class="score-box tabular-nums ${!done ? 'pending' : bWin ? 'winner' : 'neutral'}">
+                  ${done ? m.scoreB : '-'}
+                </div>
+              </div>
+
+              <!-- Team B -->
+              <div class="flex-1 min-w-0 text-right">
+                <div class="flex items-center justify-end gap-1 text-[11px] font-extrabold text-slate-400 mb-1">
+                  ${bWin ? '<span class="text-blue-600">WIN</span>' : '<span>TEAM B</span>'}
+                </div>
+                <div class="text-sm font-black text-slate-900 leading-snug truncate">${escapeHtml(m.teamB[0])}</div>
+                <div class="text-sm font-black text-slate-900 leading-snug truncate">${escapeHtml(m.teamB[1])}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // --- Tab 2: Standings (순위) ---
+      function renderStandingsTab(club) {
+        const list = computeStandings(club);
+        const top3 = list.slice(0, 3);
+        const medals = ['1위', '2위', '3위'];
+
+        if (list.length === 0) {
+          return `
+            <div class="card-surface p-8 text-center text-xs text-slate-400">
+              참여자를 등록하고 경기를 진행하면 실시간 순위가 표시됩니다.
+            </div>
+          `;
+        }
+
+        return `
+          <div class="space-y-3">
+            ${top3.length > 0 ? `
+              <div class="grid grid-cols-3 gap-2">
+                ${top3.map((p, i) => `
+                  <div class="card-surface p-3 text-center ${i === 0 ? 'ring-2 ring-slate-900' : ''}">
+                    <div class="text-[11px] font-extrabold ${i === 0 ? 'text-blue-600' : 'text-slate-400'}">${medals[i]}</div>
+                    <div class="text-sm font-black text-slate-900 mt-1 truncate">${escapeHtml(p.name)}</div>
+                    <div class="text-xs font-extrabold text-slate-700 mt-0.5 tabular-nums">${p.wins}승 ${p.losses}패</div>
+                    <div class="text-[11px] text-slate-400 tabular-nums">득실 ${p.diff >= 0 ? '+' + p.diff : p.diff}</div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <div class="card-surface overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                <span class="text-sm font-black text-slate-900">실시간 순위표</span>
+                <span class="text-[11px] text-slate-400">승점(승3/무1) → 득실차 순</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-center tabular-nums">
+                  <thead class="bg-slate-50 text-slate-500 font-bold border-b border-slate-100">
+                    <tr>
+                      <th class="py-2.5 px-2">순위</th>
+                      <th class="py-2.5 px-2 text-left">이름</th>
+                      <th class="py-2.5 px-2">경기</th>
+                      <th class="py-2.5 px-2">승/패</th>
+                      <th class="py-2.5 px-2">득실</th>
+                      <th class="py-2.5 px-2">승점</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${list.map((p, idx) => `
+                      <tr class="${idx === 0 ? 'bg-slate-50/80' : ''}">
+                        <td class="py-2.5 px-2 font-extrabold ${idx === 0 ? 'text-blue-600' : 'text-slate-600'}">${idx + 1}</td>
+                        <td class="py-2.5 px-2 text-left font-bold text-slate-900">${escapeHtml(p.name)}</td>
+                        <td class="py-2.5 px-2 text-slate-600">${p.played}</td>
+                        <td class="py-2.5 px-2 font-bold text-slate-700">${p.wins}승 ${p.losses}패</td>
+                        <td class="py-2.5 px-2 font-bold ${p.diff > 0 ? 'text-blue-600' : p.diff < 0 ? 'text-rose-500' : 'text-slate-400'}">${p.diff > 0 ? '+' + p.diff : p.diff}</td>
+                        <td class="py-2.5 px-2 font-black text-slate-900">${p.points}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // --- Tab 3: Players (참여자) ---
+      function renderPlayersTab(club) {
+        const activeCount = club.players.filter(p => p.active).length;
+
+        return `
+          <div class="space-y-3">
+            <div class="card-surface p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-black text-slate-900">참여자 추가</span>
+                <span class="text-xs font-bold text-slate-500">참가 중 ${activeCount} / 전체 ${club.players.length}명</span>
+              </div>
+              <div class="flex gap-2">
+                <textarea id="add-player-input" rows="1" placeholder="이름 입력 (쉼표로 여러 명 가능)"
+                  style="min-height: 42px; max-height: 180px;"
+                  class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm leading-snug focus:outline-none focus:ring-2 focus:ring-slate-900 resize-none overflow-y-auto"></textarea>
+                <button id="add-player-btn" class="px-4 py-2.5 rounded-xl btn-primary text-xs font-extrabold shrink-0">추가</button>
+              </div>
+            </div>
+
+            ${club.players.length === 0 ? `
+              <div class="card-surface p-8 text-center text-xs text-slate-400">
+                위 입력창에 참여자 이름을 입력해 주세요. (예: 한승재, 이태현, 이기범, 김한식)
+              </div>
+            ` : `
+              <div class="card-surface p-3 divide-y divide-slate-100">
+                ${club.players.map(p => `
+                  <div class="py-2.5 px-1 flex items-center justify-between gap-2">
+                    <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                      <input type="checkbox" data-toggle-player="${p.id}" ${p.active ? 'checked' : ''}
+                        class="w-4 h-4 accent-slate-900 rounded" />
+                      <span class="text-sm font-bold ${p.active ? 'text-slate-900' : 'text-slate-400 line-through'} truncate">${escapeHtml(p.name)}</span>
+                    </label>
+                    <button data-remove-player="${p.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+
+            <button id="regen-from-players-btn" class="w-full py-3.5 rounded-2xl btn-primary text-sm font-extrabold shadow-sm">
+              선택된 ${activeCount}명으로 대진표 뽑기
+            </button>
+          </div>
+        `;
+      }
+
+      // --- Tab 4: Records (기록) ---
+      function renderRecordsTab(club) {
+        const records = club.records || [];
+
+        return `
+          <div class="space-y-3">
+            <div class="card-surface p-4 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-sm font-black text-slate-900">리그 기록 보관함</div>
+                <div class="text-xs text-slate-500 mt-0.5">완료된 리그를 저장하면 누적 통계에 합산됩니다.</div>
+              </div>
+              <button id="save-record-tab-btn" class="px-3.5 py-2.5 rounded-xl btn-primary text-xs font-extrabold shrink-0">현재 리그 저장</button>
+            </div>
+
+            ${records.length === 0 ? `
+              <div class="card-surface p-8 text-center text-xs text-slate-400">아직 저장된 리그 기록이 없습니다.</div>
+            ` : records.map(rec => `
+              <div class="card-surface p-4 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-sm font-black text-slate-900">${escapeHtml(rec.title)}</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(rec.date)} · ${rec.playerCount}명 참가 · ${rec.totalMatches}경기</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 text-[11px] font-extrabold">1위 ${escapeHtml(rec.mvp)}</span>
+                    <button data-delete-record="${rec.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 pt-1">
+                  ${(rec.standings || []).slice(0, 3).map((st, idx) => `
+                    <div class="p-2 rounded-xl bg-slate-50 text-center text-[11px]">
+                      <div class="font-bold text-slate-700">${idx + 1}위 ${escapeHtml(st.name)}</div>
+                      <div class="text-blue-600 font-extrabold">${st.wins}승 ${st.losses}패</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      // --- Tab 5: My Matches (내 경기) ---
+      function renderMyMatchesTab(club) {
+        const names = club.players.map(p => p.name);
+        if (names.length === 0) {
+          return `
+            <div class="card-surface p-8 text-center text-xs text-slate-400">
+              참여자가 등록되면 개인별 경기 일정을 확인할 수 있습니다.
+            </div>
+          `;
+        }
+        if (!names.includes(state.mySelectedPlayer)) {
+          state.mySelectedPlayer = names[0];
+        }
+        const me = state.mySelectedPlayer;
+        const myMatches = [];
+        club.rounds.forEach(r => {
+          r.matches.forEach(m => {
+            if (m.teamA.includes(me) || m.teamB.includes(me)) {
+              myMatches.push({ round: r.round, match: m });
+            }
+          });
+        });
+
+        let wins = 0, losses = 0, diff = 0, played = 0;
+        myMatches.forEach(({ match: m }) => {
+          if (m.scoreA == null || m.scoreB == null) return;
+          played++;
+          const inA = m.teamA.includes(me);
+          const myS = inA ? Number(m.scoreA) : Number(m.scoreB);
+          const opS = inA ? Number(m.scoreB) : Number(m.scoreA);
+          diff += (myS - opS);
+          if (myS > opS) wins++;
+          else if (myS < opS) losses++;
+        });
+        const winRate = played > 0 ? Math.round((wins / played) * 100) : 0;
+
+        return `
+          <div class="space-y-3">
+            <div class="card-surface p-4">
+              <label class="block text-xs font-bold text-slate-500 mb-2">내 이름 선택</label>
+              <select id="my-player-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-extrabold text-slate-900 bg-white">
+                ${names.map(n => `<option value="${escapeHtml(n)}" ${n === me ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}
+              </select>
+
+              <div class="grid grid-cols-4 gap-2 mt-3.5 text-center tabular-nums">
+                <div class="p-2.5 rounded-xl bg-slate-50">
+                  <div class="text-[10px] font-bold text-slate-400">배정</div>
+                  <div class="text-base font-black text-slate-900">${myMatches.length}경기</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50">
+                  <div class="text-[10px] font-bold text-slate-400">전적</div>
+                  <div class="text-base font-black text-slate-900">${wins}승 ${losses}패</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50">
+                  <div class="text-[10px] font-bold text-slate-400">승률</div>
+                  <div class="text-base font-black text-blue-600">${winRate}%</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50">
+                  <div class="text-[10px] font-bold text-slate-400">득실</div>
+                  <div class="text-base font-black ${diff >= 0 ? 'text-blue-600' : 'text-rose-600'}">${diff >= 0 ? '+' + diff : diff}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              ${myMatches.length === 0 ? `
+                <div class="card-surface p-6 text-center text-xs text-slate-400">배정된 경기가 없습니다.</div>
+              ` : myMatches.map(({ round, match: m }) => {
+                const inA = m.teamA.includes(me);
+                const partner = (inA ? m.teamA : m.teamB).find(x => x !== me) || '-';
+                const opps = inA ? m.teamB : m.teamA;
+                const done = m.scoreA != null && m.scoreB != null;
+                const myS = inA ? m.scoreA : m.scoreB;
+                const opS = inA ? m.scoreB : m.scoreA;
+                const won = done && Number(myS) > Number(opS);
+
+                return `
+                  <div class="card-surface p-4 flex items-center justify-between gap-3 cursor-pointer" data-edit-score="${round}|${m.id}">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 mb-1">
+                        <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold">${round}R · 코트 ${m.court}</span>
+                        ${done ? `<span class="text-[11px] font-extrabold ${won ? 'text-blue-600' : 'text-slate-400'}">${won ? '승리' : '패배'}</span>` : '<span class="text-[11px] font-bold text-slate-400">진행 예정</span>'}
+                      </div>
+                      <div class="text-xs font-bold text-slate-800">파트너: <span class="text-slate-950 font-black">${escapeHtml(partner)}</span></div>
+                      <div class="text-xs text-slate-500 mt-0.5">상대: ${escapeHtml(opps.join(' · '))}</div>
+                    </div>
+                    <div class="text-right shrink-0 tabular-nums">
+                      <div class="text-lg font-black ${done ? (won ? 'text-blue-600' : 'text-slate-500') : 'text-slate-300'}">
+                        ${done ? `${myS} : ${opS}` : '- : -'}
+                      </div>
+                      <div class="text-[10px] text-slate-400">터치해 점수 입력</div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // --- Tab 6: Cumulative Stats (누적) ---
+      function renderCumulativeTab(club) {
+        const agg = {};
+        const addStandingRow = (row) => {
+          if (!agg[row.name]) {
+            agg[row.name] = { name: row.name, sessions: 0, played: 0, wins: 0, losses: 0, diff: 0, points: 0 };
+          }
+          const a = agg[row.name];
+          if (row.played > 0) a.sessions++;
+          a.played += row.played;
+          a.wins += row.wins;
+          a.losses += row.losses;
+          a.diff += row.diff;
+          a.points += row.points;
+        };
+
+        (club.records || []).forEach(rec => {
+          (rec.standings || []).forEach(addStandingRow);
+        });
+
+        if (state.includeCurrentInCumulative) {
+          computeStandings(club).forEach(addStandingRow);
+        }
+
+        const list = Object.values(agg).sort((a, b) => {
+          if (b.points !== a.points) return b.points - a.points;
+          if (b.wins !== a.wins) return b.wins - a.wins;
+          return b.diff - a.diff;
+        });
+
+        return `
+          <div class="space-y-3">
+            <div class="card-surface p-4 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-black text-slate-900">시즌 누적 랭킹</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">저장된 기록 ${(club.records || []).length}회 ${state.includeCurrentInCumulative ? '+ 현재 리그 합산' : '기준'}</div>
+              </div>
+              <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+                <input id="toggle-cum-current" type="checkbox" ${state.includeCurrentInCumulative ? 'checked' : ''} class="w-4 h-4 accent-slate-900" />
+                현재 포함
+              </label>
+            </div>
+
+            ${list.length === 0 ? `
+              <div class="card-surface p-8 text-center text-xs text-slate-400">누적 기록이 없습니다.</div>
+            ` : `
+              <div class="card-surface overflow-hidden">
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs text-center tabular-nums">
+                    <thead class="bg-slate-50 text-slate-500 font-bold border-b border-slate-100">
+                      <tr>
+                        <th class="py-2.5 px-2">순위</th>
+                        <th class="py-2.5 px-2 text-left">이름</th>
+                        <th class="py-2.5 px-2">출석</th>
+                        <th class="py-2.5 px-2">승/패</th>
+                        <th class="py-2.5 px-2">승률</th>
+                        <th class="py-2.5 px-2">누적승점</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${list.map((p, idx) => {
+                        const rate = p.played > 0 ? Math.round((p.wins / p.played) * 100) : 0;
+                        return `
+                          <tr>
+                            <td class="py-2.5 px-2 font-extrabold text-slate-600">${idx + 1}</td>
+                            <td class="py-2.5 px-2 text-left font-bold text-slate-900">${escapeHtml(p.name)}</td>
+                            <td class="py-2.5 px-2 text-slate-500">${p.sessions}회</td>
+                            <td class="py-2.5 px-2 font-bold text-slate-700">${p.wins}승 ${p.losses}패</td>
+                            <td class="py-2.5 px-2 text-blue-600 font-bold">${rate}%</td>
+                            <td class="py-2.5 px-2 font-black text-slate-900">${p.points}</td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      // --- Actions ---
+      function saveCurrentLeagueToRecords() {
+        const club = getActiveClub();
+        if (!club) return;
+        const { total, completed } = getMatchCounts(club);
+        if (completed === 0) {
+          showToast('점수가 입력된 경기가 없습니다.');
+          return;
+        }
+        const standings = computeStandings(club);
+        const today = new Date().toISOString().slice(0, 10);
+        const rec = {
+          id: 'rec_' + Date.now(),
+          date: today,
+          title: `${today} ${club.name} 리그`,
+          playerCount: club.players.filter(p => p.active).length,
+          totalMatches: total,
+          mvp: standings[0] ? standings[0].name : '-',
+          standings
+        };
+        club.records = club.records || [];
+        club.records.unshift(rec);
+        saveState();
+        playSound('save');
+        showToast('현재 리그 결과가 기록 탭에 저장되었습니다.');
+        render();
+      }
+
+      function regenerateClubBracket() {
+        const club = getActiveClub();
+        if (!club) return;
+        const activeNames = club.players.filter(p => p.active).map(p => p.name);
+        if (activeNames.length < 4) {
+          showToast('대진표를 뽑으려면 최소 4명의 참여자가 필요합니다.');
+          return;
+        }
+        club.rounds = generateBalancedSchedule(activeNames, club.settings.courts, club.settings.gamesPerPlayer);
+        state.currentRound = 1;
+        state.activeTab = 'matches';
+        saveState();
+        playSound('shuffle');
+        showToast(`${activeNames.length}명 · ${club.rounds.length}라운드 대진표가 생성되었습니다!`);
+        render();
+      }
+
+      // --- Event Binding ---
+      function bindEvents() {
+        document.querySelectorAll('[data-toggle-acc]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-toggle-acc');
+            state.openAccordions[key] = !state.openAccordions[key];
+            playSound('click');
+            render();
+          });
+        });
+
+        // --- Clubs View Events ---
+        if (state.view === 'clubs') {
+          const fbClubsBtn = document.getElementById('open-fb-clubs-btn');
+          if (fbClubsBtn) fbClubsBtn.addEventListener('click', openFirebaseModal);
+
+          const ownerBtn = document.getElementById('open-owner-btn');
+          if (ownerBtn) ownerBtn.addEventListener('click', openOwnerModal);
+
+          const quickCreateBtn = document.getElementById('quick-create-club-btn');
+          if (quickCreateBtn) quickCreateBtn.addEventListener('click', openOwnerModal);
+
+          const emptyCreateBtn = document.getElementById('empty-create-club-btn');
+          if (emptyCreateBtn) emptyCreateBtn.addEventListener('click', openOwnerModal);
+
+          const installBtn = document.getElementById('open-install-btn');
+          if (installBtn) installBtn.addEventListener('click', openInstallGuideModal);
+
+          const shareBtn = document.getElementById('share-app-btn');
+          if (shareBtn) {
+            shareBtn.addEventListener('click', () => shareAppLink('', state.activeClubId));
+          }
+
+          const searchInput = document.getElementById('club-search-input');
+          if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+              state.clubSearchQuery = e.target.value;
+              render();
+              const refreshed = document.getElementById('club-search-input');
+              if (refreshed) {
+                refreshed.focus();
+                refreshed.setSelectionRange(refreshed.value.length, refreshed.value.length);
+              }
+            });
+          }
+
+          document.querySelectorAll('[data-select-club]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const clubId = btn.getAttribute('data-select-club');
+              const club = getClub(clubId);
+              if (!club) return;
+              state.activeClubId = club.id;
+              state.clubs.forEach(c => { c.recent = (c.id === club.id); });
+              state.view = 'dashboard';
+              state.currentRound = 1;
+              saveState();
+              playSound('save');
+              render();
+            });
+          });
+
+          const retBtn = document.getElementById('return-current-club-btn');
+          if (retBtn) {
+            retBtn.addEventListener('click', () => {
+              state.view = 'dashboard';
+              render();
+            });
+          }
+
+          document.querySelectorAll('[data-restore-club]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-restore-club');
+              const club = state.clubs.find(c => c.id === id);
+              if (club) {
+                club.deleted = false;
+                saveState();
+                showToast(`'${club.name}' 모임이 복구되었습니다.`);
+                render();
+              }
+            });
+          });
+        }
+
+        // --- Dashboard View Events ---
+        if (state.view === 'dashboard') {
+          const club = getActiveClub();
+          if (!club) return;
+
+          document.getElementById('toggle-sound-btn').addEventListener('click', () => {
+            state.soundEnabled = !state.soundEnabled;
+            saveState();
+            if (state.soundEnabled) playSound('save');
+            showToast(state.soundEnabled ? '효과음이 켜졌습니다.' : '효과음이 꺼졌습니다.');
+            render();
+          });
+
+          const fbDashBtn = document.getElementById('open-fb-dash-btn');
+          if (fbDashBtn) fbDashBtn.addEventListener('click', openFirebaseModal);
+
+          document.getElementById('share-link-dash-btn').addEventListener('click', () => {
+            shareAppLink(club.name, club.id);
+          });
+
+          document.getElementById('switch-club-btn').addEventListener('click', () => {
+            state.view = 'clubs';
+            playSound('click');
+            render();
+          });
+
+          document.querySelectorAll('[data-tab]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.activeTab = btn.getAttribute('data-tab');
+              playSound('click');
+              render();
+            });
+          });
+
+          const goPlayersBtn = document.getElementById('go-to-players-tab-btn');
+          if (goPlayersBtn) {
+            goPlayersBtn.addEventListener('click', () => {
+              state.activeTab = 'players';
+              playSound('click');
+              render();
+            });
+          }
+
+          const setCourts = document.getElementById('set-courts');
+          if (setCourts) {
+            setCourts.addEventListener('change', (e) => {
+              club.settings.courts = Number(e.target.value);
+              saveState();
+              render();
+            });
+          }
+          const setGames = document.getElementById('set-games');
+          if (setGames) {
+            setGames.addEventListener('change', (e) => {
+              club.settings.gamesPerPlayer = e.target.value === 'all_partners' ? 'all_partners' : Number(e.target.value);
+              saveState();
+              render();
+            });
+          }
+          const setTarget = document.getElementById('set-target');
+          if (setTarget) {
+            setTarget.addEventListener('change', (e) => {
+              club.settings.targetScore = Number(e.target.value);
+              saveState();
+              render();
+            });
+          }
+
+          const setEntryShuttle = document.getElementById('set-entry-shuttle');
+          if (setEntryShuttle) {
+            setEntryShuttle.addEventListener('change', (e) => {
+              club.settings.entryShuttlePerPlayer = Number(e.target.value);
+              saveState();
+              playSound('click');
+              render();
+            });
+          }
+
+          const setAwardTopN = document.getElementById('set-award-topn');
+          if (setAwardTopN) {
+            setAwardTopN.addEventListener('change', (e) => {
+              club.settings.awardTopN = Number(e.target.value);
+              saveState();
+              playSound('click');
+              render();
+            });
+          }
+
+          const regenBtn = document.getElementById('regenerate-bracket-btn');
+          if (regenBtn) regenBtn.addEventListener('click', regenerateClubBracket);
+
+          const saveRecBtn = document.getElementById('save-league-record-btn');
+          if (saveRecBtn) saveRecBtn.addEventListener('click', saveCurrentLeagueToRecords);
+
+          document.querySelectorAll('[data-match-view]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.matchViewMode = btn.getAttribute('data-match-view');
+              playSound('click');
+              render();
+            });
+          });
+
+          const prevR = document.getElementById('prev-round-btn');
+          if (prevR) {
+            prevR.addEventListener('click', () => {
+              if (state.currentRound > 1) {
+                state.currentRound--;
+                playSound('click');
+                render();
+              }
+            });
+          }
+          const nextR = document.getElementById('next-round-btn');
+          if (nextR) {
+            nextR.addEventListener('click', () => {
+              if (state.currentRound < club.rounds.length) {
+                state.currentRound++;
+                playSound('click');
+                render();
+              }
+            });
+          }
+
+          document.querySelectorAll('[data-goto-round]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.currentRound = Number(btn.getAttribute('data-goto-round'));
+              playSound('click');
+              render();
+            });
+          });
+
+          const roundSel = document.getElementById('round-jump-select');
+          if (roundSel) {
+            roundSel.addEventListener('change', (e) => {
+              state.currentRound = Number(e.target.value);
+              playSound('click');
+              render();
+            });
+          }
+
+          document.querySelectorAll('[data-edit-score]').forEach(el => {
+            el.addEventListener('click', () => {
+              const [rNum, mId] = el.getAttribute('data-edit-score').split('|');
+              openScoreModal(Number(rNum), mId);
+            });
+          });
+
+          const addPlayerBtn = document.getElementById('add-player-btn');
+          const addPlayerInput = document.getElementById('add-player-input');
+          if (addPlayerBtn && addPlayerInput) {
+            const doAdd = () => {
+              const raw = addPlayerInput.value.trim();
+              if (!raw) return;
+              const parts = raw.split(/[,\n]+/).map(s => s.trim()).filter(Boolean);
+              let added = 0;
+              parts.forEach(name => {
+                if (!club.players.some(p => p.name === name)) {
+                  club.players.push({ id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name, active: true, grade: 'B' });
+                  added++;
+                }
+              });
+              saveState();
+              showToast(added > 0 ? `${added}명이 명단에 추가되었습니다.` : '이미 등록된 이름입니다.');
+              render();
+            };
+            const autoResizeAdd = () => {
+              addPlayerInput.style.height = 'auto';
+              addPlayerInput.style.height = Math.min(Math.max(addPlayerInput.scrollHeight, 42), 180) + 'px';
+            };
+            addPlayerInput.addEventListener('input', autoResizeAdd);
+            addPlayerBtn.addEventListener('click', doAdd);
+            addPlayerInput.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                doAdd();
+              }
+            });
+          }
+
+          document.querySelectorAll('[data-toggle-player]').forEach(cb => {
+            cb.addEventListener('change', () => {
+              const id = cb.getAttribute('data-toggle-player');
+              const p = club.players.find(x => x.id === id);
+              if (p) {
+                p.active = cb.checked;
+                saveState();
+                render();
+              }
+            });
+          });
+
+          document.querySelectorAll('[data-remove-player]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-remove-player');
+              club.players = club.players.filter(x => x.id !== id);
+              saveState();
+              showToast('참여자가 삭제되었습니다.');
+              render();
+            });
+          });
+
+          const regenFromPlayers = document.getElementById('regen-from-players-btn');
+          if (regenFromPlayers) regenFromPlayers.addEventListener('click', regenerateClubBracket);
+
+          const saveRecTabBtn = document.getElementById('save-record-tab-btn');
+          if (saveRecTabBtn) saveRecTabBtn.addEventListener('click', saveCurrentLeagueToRecords);
+
+          document.querySelectorAll('[data-delete-record]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-delete-record');
+              club.records = (club.records || []).filter(r => r.id !== id);
+              saveState();
+              showToast('기록이 삭제되었습니다.');
+              render();
+            });
+          });
+
+          const mySel = document.getElementById('my-player-select');
+          if (mySel) {
+            mySel.addEventListener('change', (e) => {
+              state.mySelectedPlayer = e.target.value;
+              saveState();
+              render();
+            });
+          }
+
+          const cumToggle = document.getElementById('toggle-cum-current');
+          if (cumToggle) {
+            cumToggle.addEventListener('change', (e) => {
+              state.includeCurrentInCumulative = e.target.checked;
+              saveState();
+              render();
+            });
+          }
+        }
+      }
+
+      // --- Main Render ---
+      function render() {
+        const root = document.getElementById('app');
+        if (state.view === 'clubs') {
+          root.innerHTML = renderClubsView();
+        } else {
+          root.innerHTML = renderDashboardView();
+        }
+        if (window.lucide) lucide.createIcons();
+        bindEvents();
+      }
+
+      checkUrlClubDeepLink();
+      initFirebase();
+      window.addEventListener('DOMContentLoaded', render);
+      render();
+    })();
+  </script>
+</body>
+</html>
